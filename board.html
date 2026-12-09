@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>실습 2 리더보드</title>
+<style>
+:root {
+  --ink: #1f2328; --ink-2: #4d5761; --ink-3: #818b96; --line: #d9dee4; --line-2: #eceff2;
+  --bg: #f6f7f9; --card: #ffffff; --accent: #2f5fd0; --accent-soft: #e2eafc; --pass: #17794b;
+  --sans: "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+  --mono: Consolas, "D2Coding", Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font: 16px/1.55 var(--sans); color: var(--ink); background: var(--bg); word-break: keep-all; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; padding: 20px 32px 16px; background: var(--card); border-bottom: 1px solid var(--line); }
+h1 { margin: 0; font-size: 26px; }
+#scoring { color: var(--ink-2); }
+#address { margin-left: auto; font: 700 18px var(--mono); color: var(--accent); }
+main { max-width: 1100px; margin: 24px auto; padding: 0 32px; }
+table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+th, td { padding: 12px 18px; text-align: right; border-bottom: 1px solid var(--line-2); white-space: nowrap; }
+th { font-size: 13px; font-weight: 400; color: var(--ink-3); }
+tr:last-child td { border-bottom: 0; }
+th.name, td.name { text-align: left; width: 100%; white-space: normal; }
+td.rank { font: 700 18px var(--mono); color: var(--ink-3); text-align: center; }
+tr.top td.rank { color: var(--accent); }
+td.name { font-weight: 700; font-size: 18px; }
+td.num { font: 16px var(--mono); }
+td.score { font: 700 20px var(--mono); }
+td .of { color: var(--ink-3); }
+#empty { padding: 40px; text-align: center; color: var(--ink-3); }
+#state { margin-top: 10px; font-size: 13px; color: var(--ink-3); text-align: right; }
+</style>
+</head>
+<body>
+<header>
+  <h1>실습 2 리더보드</h1>
+  <span id="scoring"></span>
+  <span id="address"></span>
+</header>
+<main>
+  <table id="table" hidden>
+    <thead><tr><th>순위</th><th class="name">이름</th><th>통과</th><th>환산 비용</th><th>시간</th><th>점수</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <p id="empty">아직 올라온 기록이 없습니다.</p>
+  <p id="state"></p>
+</main>
+<script>
+// 이름은 수강생이 적어 보낸 글이다. 항상 글자로만 넣는다(HTML로 해석하지 않는다).
+const $ = (id) => document.getElementById(id);
+const cell = (cls, ...children) => {
+  const td = document.createElement("td");
+  td.className = cls;
+  td.append(...children);
+  return td;
+};
+const duration = (seconds) => {
+  const total = Math.round(seconds);
+  const minutes = Math.floor(total / 60);
+  return minutes ? `${minutes}분 ${total % 60}초` : `${total}초`;
+};
+
+function draw(entries) {
+  $("table").hidden = !entries.length;
+  $("empty").hidden = !!entries.length;
+  $("rows").replaceChildren(...entries.map((entry) => {
+    const tr = document.createElement("tr");
+    if (entry.rank <= 3) tr.className = "top";
+    const of = document.createElement("span");
+    of.className = "of";
+    of.textContent = ` / ${entry.total}`;
+    tr.append(
+      cell("rank", String(entry.rank)),
+      cell("name", entry.name),
+      cell("num", String(entry.passed), of),
+      cell("num", `$${entry.cost_usd.toFixed(3)}`),
+      cell("num", duration(entry.elapsed_seconds)),
+      cell("score", entry.score.toFixed(2)),
+    );
+    return tr;
+  }));
+}
+
+async function refresh() {
+  try {
+    const data = await (await fetch("/api/leaderboard", { cache: "no-store" })).json();
+    $("scoring").textContent = data.scoring;
+    draw(data.entries);
+    $("state").textContent = `참가 ${data.entries.length}명 · 3초마다 새로 고칩니다.`;
+  } catch {
+    $("state").textContent = "서버에 연결할 수 없습니다. 서버 창이 닫히지 않았는지 확인하세요.";
+  }
+}
+
+async function start() {
+  try {
+    const info = await (await fetch("/api/info", { cache: "no-store" })).json();
+    if (info.addresses.length) $("address").textContent = `IP ${info.addresses.join(" 또는 ")} · 포트 ${info.port}`;
+  } catch { /* 주소를 못 얻어도 표는 그린다 */ }
+  refresh();
+  setInterval(refresh, 3000);
+}
+start();
+</script>
+</body>
+</html>
