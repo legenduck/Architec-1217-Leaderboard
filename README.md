@@ -30,13 +30,6 @@
 
 포트는 기본 8000입니다. 바꾸려면 명령 창에서 `start.bat --port 9000`처럼 실행합니다.
 
-Windows가 아니면 직접 실행합니다.
-
-```
-pip install -r requirements.txt
-python server.py
-```
-
 ## 진행
 
 1. 창에 나온 **IP와 포트**를 수강생에게 알려 줍니다. 리더보드 화면의 오른쪽 위에도 나옵니다.
